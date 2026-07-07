@@ -9,6 +9,8 @@ import {
   buildMemoryMarkdown,
   buildMemoryJson,
   buildGeneratedMemoryMarkdown,
+  buildConversationMarkdown,
+  transcriptToMarkdown,
   wrapEnvelopeMarkdown,
   parseEnvelopeFromText,
   exportFilename,
@@ -89,6 +91,43 @@ test('generated memory document records provenance and detail level', () => {
   assert.match(doc, /Detail level: 详尽/);
   assert.match(doc, /may contain inferences/);
   assert.match(doc, /用户是 KIT 学生/);
+});
+
+test('conversation export: transcript markdown and provenance header', () => {
+  const md = transcriptToMarkdown([
+    { role: 'user', text: '问题' },
+    { role: 'assistant', text: '回答' },
+  ]);
+  assert.equal(md, '## User\n\n问题\n\n## Assistant\n\n回答');
+
+  const doc = buildConversationMarkdown(md, {
+    exportedAt: '2026-07-07T00:00:00Z',
+    title: '记忆整理',
+    scope: 'full conversation',
+  });
+  assert.match(doc, /# ChatGPT Conversation Export/);
+  assert.match(doc, /Conversation: 记忆整理/);
+  assert.match(doc, /Scope: full conversation/);
+  assert.match(doc, /## Assistant/);
+
+  const date = new Date('2026-07-07T12:00:00Z');
+  assert.equal(
+    exportFilename({ encrypted: true, variant: 'conversation', date }),
+    'chatgpt-memories-conversation-2026-07-07.smem.md',
+  );
+});
+
+test('encrypt CLI → decrypt CLI roundtrip via SMEM_PASSWORD', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'smem-'));
+  const src = join(dir, 'notes.md');
+  writeFileSync(src, '# Session notes\n\n机密内容 🤫');
+  const env = { ...process.env, SMEM_PASSWORD: 'pw12345678' };
+  const cwd = new URL('..', import.meta.url).pathname;
+
+  execFileSync('node', ['tools/encrypt.mjs', src, '--hint', 'the usual'], { cwd, env, stdio: 'pipe' });
+  const encrypted = join(dir, 'notes.smem.md');
+  const out = execFileSync('node', ['tools/decrypt.mjs', encrypted], { cwd, env, encoding: 'utf8' });
+  assert.equal(out, '# Session notes\n\n机密内容 🤫');
 });
 
 test('decrypt CLI works end-to-end via SMEM_PASSWORD (agent path)', async () => {

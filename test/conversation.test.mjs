@@ -4,6 +4,7 @@ import {
   extractLatestAssistantText,
   latestAssistantMessage,
   analyzeTurn,
+  extractTranscript,
 } from '../extension/src/lib/conversation.js';
 
 const node = (id, parent, message) => ({ id, parent, message });
@@ -157,6 +158,69 @@ test('analyzeTurn: canvas turn — content and textdoc id extracted, updates app
   assert.match(turn.canvas.content, /喜欢 TypeScript/); // update applied
   assert.doesNotMatch(turn.canvas.content, /占位符/);
   assert.match(turn.prose, /下面这份/); // intro prose still available separately
+});
+
+test('analyzeTurn: not finished while a Canvas doc is still streaming (intro has status finished but end_turn false)', () => {
+  const conversation = {
+    current_node: 'n3',
+    mapping: {
+      n1: node('n1', null, userMsg('提示词')),
+      n2: node('n2', 'n1', {
+        id: 'msg-intro',
+        author: { role: 'assistant' },
+        content: { content_type: 'text', parts: ['我会把档案整理成…'] },
+        status: 'finished_successfully',
+        end_turn: false,
+      }),
+      n3: node('n3', 'n2', {
+        author: { role: 'assistant' },
+        recipient: 'canmore.create_textdoc',
+        // Streaming: the create payload is still incomplete JSON.
+        content: { content_type: 'code', text: '{"name": "memory", "type": "document", "content": "# 记' },
+      }),
+    },
+  };
+  const turn = analyzeTurn(conversation);
+  assert.equal(turn.finished, false); // must NOT report done with intro-only text
+  assert.equal(turn.canvas, null);
+  assert.match(turn.prose, /整理成/);
+});
+
+test('extractTranscript: ordered user/assistant messages with Canvas inlined, tool plumbing skipped', () => {
+  const conversation = {
+    title: '记忆整理',
+    current_node: 'n6',
+    mapping: {
+      n1: node('n1', null, userMsg('第一问')),
+      n2: node('n2', 'n1', assistantMsg('第一答')),
+      n3: node('n3', 'n2', userMsg('写个文档')),
+      n4: node('n4', 'n3', {
+        author: { role: 'assistant' },
+        recipient: 'canmore.create_textdoc',
+        content: { content_type: 'code', text: '{"name": "档案", "type": "document", "content": "正文内容"}' },
+      }),
+      n5: node('n5', 'n4', {
+        author: { role: 'tool', name: 'canmore.create_textdoc' },
+        content: { content_type: 'text', parts: ['{"textdoc_id": "td-1"}'] },
+      }),
+      n6: node('n6', 'n5', {
+        author: { role: 'assistant' },
+        content: { content_type: 'text', parts: ['写好了。'] },
+        status: 'finished_successfully',
+        end_turn: true,
+      }),
+    },
+  };
+  const { title, messages } = extractTranscript(conversation);
+  assert.equal(title, '记忆整理');
+  assert.deepEqual(
+    messages.map((m) => m.role),
+    ['user', 'assistant', 'user', 'assistant', 'assistant'],
+  );
+  assert.equal(messages[0].text, '第一问');
+  assert.match(messages[3].text, /\[Canvas document: 档案\]/);
+  assert.match(messages[3].text, /正文内容/);
+  assert.equal(messages[4].text, '写好了。');
 });
 
 test('analyzeTurn: returns null before the assistant has replied', () => {

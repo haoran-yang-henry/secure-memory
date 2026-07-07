@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Secure Memory — ChatGPT Memory Export",
-  "version": "0.1.0",
-  "description": "One-click export of your ChatGPT memories, encrypted with a password of your choice. Everything runs locally.",
+  "name": "__MSG_appName__",
+  "version": "0.2.0",
+  "description": "__MSG_appDesc__",
+  "default_locale": "en",
   "permissions": ["downloads", "scripting", "storage"],
   "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
   "icons": {

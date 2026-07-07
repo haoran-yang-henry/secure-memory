@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Companion decryptor for .smem.md files exported by the Secure Memory extension.
+// Companion decryptor for .smem.md files exported by the Secure Memory
+// extension (or created with tools/encrypt.mjs).
 //
 //   node tools/decrypt.mjs <file> [--out <path>]
 //
@@ -14,58 +15,11 @@ import { readFile, writeFile } from 'node:fs/promises';
 import process from 'node:process';
 import { decryptEnvelope } from '../extension/src/lib/crypto.js';
 import { parseEnvelopeFromText } from '../extension/src/lib/export.js';
+import { getPassword } from './cli-utils.mjs';
 
 function usage(code) {
   console.error('Usage: node tools/decrypt.mjs <file.smem.md> [--out <path>]');
   process.exit(code);
-}
-
-function promptHidden(question) {
-  return new Promise((resolve, reject) => {
-    const { stdin, stderr } = process;
-    stderr.write(question);
-    stdin.setRawMode(true);
-    stdin.resume();
-    stdin.setEncoding('utf8');
-    let value = '';
-    const onData = (ch) => {
-      switch (ch) {
-        case '\n':
-        case '\r':
-        case '\u0004': // Ctrl-D
-          stdin.setRawMode(false);
-          stdin.pause();
-          stdin.off('data', onData);
-          stderr.write('\n');
-          resolve(value);
-          break;
-        case '\u0003': // Ctrl-C
-          stdin.setRawMode(false);
-          stdin.off('data', onData);
-          stderr.write('\n');
-          reject(new Error('aborted'));
-          break;
-        case '\u007f': // Backspace
-          value = value.slice(0, -1);
-          break;
-        default:
-          value += ch;
-      }
-    };
-    stdin.on('data', onData);
-  });
-}
-
-async function getPassword() {
-  if (process.env.SMEM_PASSWORD) return process.env.SMEM_PASSWORD;
-  if (!process.stdin.isTTY) {
-    console.error(
-      'No interactive terminal and SMEM_PASSWORD is not set.\n' +
-        'Ask the file owner to run this tool in a terminal, or export SMEM_PASSWORD first.',
-    );
-    process.exit(2);
-  }
-  return promptHidden('Password: ');
 }
 
 const args = process.argv.slice(2);

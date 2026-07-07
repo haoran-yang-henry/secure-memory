@@ -11,9 +11,25 @@ body {
   line-height: 1.5;
 }
 
+.titlebar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
 h1 {
   font-size: 16px;
-  margin: 0 0 4px;
+  margin: 0;
+}
+
+#lang {
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
 }
 
 .subtitle {

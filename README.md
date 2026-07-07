@@ -86,6 +86,20 @@ Design decisions:
 
 Auto-send depends on ChatGPT's DOM (composer + send button) and may break when the page is redesigned; the collapsible "manual mode" is the fallback: copy the prompt → paste and send it yourself → "Read latest answer" (API-based, Canvas-aware, immune to redesigns).
 
+**Source 3: Current conversation** — encrypt-export any conversation, not just memories. Scope: latest answer or the full transcript (Canvas documents inlined). Always reads the conversation open in the active tab. If the answer is still streaming, the preview updates live (2.5s polling of the conversation API) until the turn finishes.
+
+**Languages**: the popup UI is available in Chinese, English, and German — switchable in the top-right corner (persisted; defaults to the browser language). Prompt templates are localized too, so ChatGPT writes the memory profile in your language.
+
+**Encrypt anything** (CLI, same format as the extension):
+
+```bash
+node tools/encrypt.mjs notes.md                     # prompts for password twice → notes.smem.md
+node tools/encrypt.mjs notes.md --hint "the usual"  # with a stored hint
+cat notes.md | SMEM_PASSWORD=... node tools/encrypt.mjs - > notes.smem.md
+```
+
+**Claude skill**: `~/.claude/skills/secure-memory/SKILL.md` teaches Claude Code to recognize `.smem.md` files and to encrypt session content into the same format — e.g. "encrypt this session's summary so I can share it with another agent". The skill's hand-off pattern keeps passwords out of the agent context: Claude writes the plaintext, you run the encrypt/decrypt command in your own terminal.
+
 **Decrypt** (you, or your agent):
 
 ```bash
@@ -107,7 +121,8 @@ Consider adding a line to your project's `CLAUDE.md` / agent config:
 - [x] **M0 field test**: memory fetch, encrypted export, and decryption verified on a real account
 - [x] **M3 (core)**: dual memory sources (memory bank + prompt-generated), one-click generation, Canvas support, cross-page state resume, agent-readable header, password strength meter
 - [x] **M4 (first batch)**: icons (`npm run icons`), CI (GitHub Actions: test + package), zero-dep packager (`npm run package`), privacy policy (docs/PRIVACY.md)
-- [ ] **M4 (remaining)**: i18n (zh/en), options page (default format / KDF cost), DOM-scraping fallback, optional MCP server
+- [x] **M4 (second batch)**: arbitrary-conversation export with live streaming preview, encrypt CLI + Claude skill, i18n (zh/en/de incl. localized prompt templates and `_locales` store metadata)
+- [ ] **M4 (remaining)**: options page (default format / KDF cost), DOM-scraping fallback, optional MCP server
 - [ ] **M5 store release**: developer account, store assets (screenshots / listing copy), MV3 compliance self-check (minimal permissions, no remote code), review submission, release process
 
 ## Known limitations

@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Secure Memory — ChatGPT 记忆导出",
+    "description": "Extension name"
+  },
+  "appDesc": {
+    "message": "一键导出 ChatGPT 记忆，使用你设定的密码加密。全部在本地运行。",
+    "description": "Extension description"
+  }
+}

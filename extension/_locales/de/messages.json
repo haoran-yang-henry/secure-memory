@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Secure Memory — ChatGPT-Erinnerungen exportieren",
+    "description": "Extension name"
+  },
+  "appDesc": {
+    "message": "ChatGPT-Erinnerungen mit einem Klick exportieren, verschlüsselt mit deinem Passwort. Läuft vollständig lokal.",
+    "description": "Extension description"
+  }
+}
