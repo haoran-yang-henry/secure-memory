@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.DS_Store
+/data/
+
+# Decrypted memory plaintext must never be committed.
+# (Encrypted .smem.md files in data/ are safe to commit.)
+*.decrypted.*
+decrypted-*
+

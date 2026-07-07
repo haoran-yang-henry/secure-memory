@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>Secure Memory</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>Secure Memory</h1>
+    <p class="subtitle">一键导出 ChatGPT 记忆，本地加密，数据不出你的电脑。</p>
+
+    <label class="row">
+      记忆来源
+      <select id="source">
+        <option value="saved" selected>记忆库——已保存的记忆，逐条勾选</option>
+        <option value="generated">对话生成——提示词提取，细节可定制</option>
+        <option value="conversation">当前对话——加密导出任意对话内容</option>
+      </select>
+    </label>
+
+    <section id="saved-flow">
+      <button id="load">读取记忆并预览</button>
+
+      <section id="preview" hidden>
+        <div class="preview-header">
+          <span id="count"></span>
+          <button id="toggle-all" class="link" type="button">全选 / 全不选</button>
+        </div>
+        <ul id="memory-list"></ul>
+
+        <fieldset>
+          <legend>导出细节</legend>
+          <label class="checkbox-row">
+            <input type="checkbox" id="inc-time" checked />
+            包含更新时间
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="inc-id" />
+            包含条目 ID
+          </label>
+          <label class="row">
+            导出格式
+            <select id="format">
+              <option value="md" selected>Markdown</option>
+              <option value="json">JSON</option>
+            </select>
+          </label>
+        </fieldset>
+      </section>
+    </section>
+
+    <section id="generated-flow" hidden>
+      <label class="row">
+        细节程度
+        <select id="detail-level">
+          <option value="brief">简要——只要关键事实</option>
+          <option value="standard" selected>标准——按分类整理</option>
+          <option value="detailed">详尽——含来源与置信度</option>
+        </select>
+      </label>
+      <label class="row">
+        提示词（可编辑）
+        <textarea id="prompt-text" rows="6"></textarea>
+      </label>
+      <button id="auto-generate" type="button">一键生成并读取（约 1–2 分钟）</button>
+      <p class="hint">自动把提示词发到当前 ChatGPT 对话并等待回答完成。期间可以关闭本窗口，重新打开会自动接上进度。</p>
+
+      <details>
+        <summary>手动方式（页面改版导致一键失败时使用）</summary>
+        <button id="copy-prompt" type="button" class="secondary">复制提示词</button>
+        <p class="hint">把提示词发到 ChatGPT 对话中，等回答生成完毕后回到这里。</p>
+        <button id="read-answer" type="button" class="secondary">读取当前对话的最新回答</button>
+      </details>
+      <label class="row" id="gen-preview-row" hidden>
+        生成的记忆（导出前可编辑删减）
+        <textarea id="gen-preview" rows="10"></textarea>
+      </label>
+      <button id="clear-gen" type="button" class="link" hidden>清除生成结果</button>
+    </section>
+
+    <section id="conversation-flow" hidden>
+      <label class="row">
+        导出范围
+        <select id="conv-scope">
+          <option value="latest" selected>最新回答</option>
+          <option value="full">完整对话</option>
+        </select>
+      </label>
+      <button id="read-conv" type="button">读取当前对话</button>
+      <p class="hint">始终读取当前标签页打开的对话；若回答仍在生成，会实时更新预览直到完成。</p>
+      <label class="row" id="conv-preview-row" hidden>
+        对话内容（导出前可编辑删减）
+        <textarea id="conv-preview" rows="10"></textarea>
+      </label>
+    </section>
+
+    <section id="export-section" hidden>
+      <label class="row checkbox-row">
+        <input type="checkbox" id="encrypt" checked />
+        加密导出（推荐）
+      </label>
+
+      <div id="crypto-fields">
+        <label class="row">
+          密码
+          <input type="password" id="password" autocomplete="new-password" placeholder="至少 8 位" />
+        </label>
+        <p id="pw-strength" hidden></p>
+        <label class="row">
+          确认密码
+          <input type="password" id="password2" autocomplete="new-password" />
+        </label>
+        <label class="row">
+          密码提示（可选，明文存储）
+          <input type="text" id="hint" maxlength="80" placeholder="例如：常用那个短语" />
+        </label>
+        <p class="warn">密码丢失将无法恢复内容，请妥善保管。</p>
+      </div>
+
+      <button id="export">导出记忆</button>
+    </section>
+
+    <p id="status" role="status"></p>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
